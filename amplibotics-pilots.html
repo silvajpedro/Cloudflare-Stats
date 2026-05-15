@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Painel de Rede Cloudflare</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --orange:  #E8521A;
+            --bg:      #F2F0EC;
+            --dark:    #2C2C2A;
+            --green:   #2D7D46;
+            --yellow:  #C47F00;
+            --red:     #C0392B;
+            --gray:    #8A8A88;
+            --white:   #FFFFFF;
+            --border:  #E0DED9;
+            --code-bg: #1A1A18;
+        }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            font-size: 15px;
+            line-height: 1.65;
+            background: var(--bg);
+            color: var(--dark);
+            min-height: 100vh;
+        }
+
+        /* ─── NAVBAR ─────────────────────────────────── */
+        .navbar {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: var(--white);
+            border-bottom: 1px solid var(--border);
+            height: 64px;
+            padding: 0 40px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 1px 8px rgba(0,0,0,0.06);
+        }
+
+        .navbar-left { display: flex; align-items: center; gap: 20px; }
+
+        .nav-subtitle {
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--dark);
+            letter-spacing: 0.01em;
+        }
+
+        .navbar-right { display: flex; align-items: center; gap: 16px; }
+
+        /* status dot */
+        .status-pill { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--gray); }
+
+        .sdot {
+            width: 9px; height: 9px; border-radius: 50%;
+            background: var(--gray);
+            flex-shrink: 0;
+        }
+        .sdot.ok   { background: var(--green);  animation: pulse-g 2s infinite; }
+        .sdot.warn { background: var(--yellow); animation: pulse-y 2s infinite; }
+        .sdot.bad  { background: var(--red);    animation: pulse-r 2s infinite; }
+
+        @keyframes pulse-g {
+            0%,100% { box-shadow: 0 0 0 0 rgba(45,125,70,.4); }
+            50%      { box-shadow: 0 0 0 5px rgba(45,125,70,0); }
+        }
+        @keyframes pulse-y {
+            0%,100% { box-shadow: 0 0 0 0 rgba(196,127,0,.4); }
+            50%      { box-shadow: 0 0 0 5px rgba(196,127,0,0); }
+        }
+        @keyframes pulse-r {
+            0%,100% { box-shadow: 0 0 0 0 rgba(192,57,43,.4); }
+            50%      { box-shadow: 0 0 0 5px rgba(192,57,43,0); }
+        }
+
+        .btn-refresh {
+            background: var(--orange);
+            color: #fff;
+            border: none;
+            border-radius: 7px;
+            padding: 9px 18px;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: opacity .2s;
+        }
+        .btn-refresh:hover    { opacity: .85; }
+        .btn-refresh:disabled { opacity: .5; cursor: not-allowed; }
+
+        /* ─── HERO ───────────────────────────────────── */
+        .hero {
+            background: var(--dark);
+            padding: 36px 40px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 24px;
+        }
+
+        .hero h1 {
+            font-family: 'Syne', sans-serif;
+            font-weight: 800;
+            font-size: 34px;
+            color: var(--orange);
+            line-height: 1.3;
+            letter-spacing: -0.01em;
+        }
+
+        .hero-meta { font-size: 14px; color: var(--gray); text-align: right; white-space: nowrap; line-height: 1.6; }
+        .hero-meta strong { display: block; margin-top: 4px; color: #CCCAC5; font-size: 15px; }
+
+        /* ─── ALERT BANNER ───────────────────────────── */
+        .alert-banner {
+            background: var(--orange);
+            color: #fff;
+            padding: 13px 40px;
+            font-size: 14px;
+            font-weight: 500;
+            display: none;
+            align-items: center;
+            gap: 10px;
+        }
+        .alert-banner.visible { display: flex; }
+
+        /* ─── MAIN ───────────────────────────────────── */
+        .main {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 44px 40px;
+        }
+
+        .section { margin-bottom: 52px; }
+
+        .sec-header { margin-bottom: 20px; }
+        .sec-title {
+            font-family: 'Syne', sans-serif;
+            font-weight: 700;
+            font-size: 20px;
+            color: var(--dark);
+            margin-bottom: 4px;
+            letter-spacing: -0.01em;
+        }
+        .sec-sub { font-size: 14px; color: var(--gray); line-height: 1.6; }
+
+        /* ─── PoP CARDS ──────────────────────────────── */
+        .pop-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(224px, 1fr));
+            gap: 14px;
+        }
+
+        .usa-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(180px, 240px));
+            gap: 14px;
+        }
+
+        .pop-card {
+            background: var(--white);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 20px;
+        }
+
+        .pop-card-top {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            margin-bottom: 12px;
+        }
+
+        .pop-code {
+            font-family: 'Syne', sans-serif;
+            font-weight: 800;
+            font-size: 26px;
+            color: var(--dark);
+            line-height: 1;
+            letter-spacing: 0.02em;
+        }
+
+        .pop-dot {
+            width: 10px; height: 10px; border-radius: 50%;
+            background: var(--gray); margin-top: 5px; flex-shrink: 0;
+        }
+        .pop-dot.ok   { background: var(--green); }
+        .pop-dot.warn { background: var(--yellow); }
+        .pop-dot.bad  { background: var(--red); }
+
+        .pop-city { font-weight: 600; font-size: 15px; margin-bottom: 4px; line-height: 1.4; }
+        .pop-role { font-size: 13px; color: var(--gray); margin-bottom: 16px; line-height: 1.5; }
+
+        .pop-badge {
+            display: inline-block;
+            font-size: 13px;
+            font-weight: 600;
+            padding: 5px 12px;
+            border-radius: 99px;
+        }
+        .pop-badge.ok   { background: rgba(45,125,70,.1);  color: var(--green);  }
+        .pop-badge.warn { background: rgba(196,127,0,.1);  color: var(--yellow); }
+        .pop-badge.bad  { background: rgba(192,57,43,.1);  color: var(--red);    }
+        .pop-badge.unknown { background: rgba(138,138,136,.1); color: var(--gray); }
+
+        /* ─── RECOMMENDATION ─────────────────────────── */
+        .rec-box {
+            background: var(--white);
+            border: 1px solid var(--border);
+            border-left: 4px solid var(--gray);
+            border-radius: 10px;
+            padding: 26px 28px;
+        }
+        .rec-box.ok   { border-left-color: var(--green);  }
+        .rec-box.warn { border-left-color: var(--yellow); }
+        .rec-box.bad  { border-left-color: var(--red);    }
+
+        .rec-label {
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: var(--gray);
+            margin-bottom: 10px;
+        }
+        .rec-title {
+            font-family: 'Syne', sans-serif;
+            font-weight: 700;
+            font-size: 19px;
+            color: var(--dark);
+            margin-bottom: 8px;
+            line-height: 1.35;
+        }
+        .rec-desc { font-size: 15px; color: #555; margin-bottom: 18px; line-height: 1.7; }
+
+        .rec-cmd {
+            display: none;
+            background: var(--code-bg);
+            color: #A8FF78;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 13px;
+            padding: 12px 16px;
+            border-radius: 7px;
+            word-break: break-all;
+            line-height: 1.6;
+        }
+
+        /* ─── WARP COMMANDS ──────────────────────────── */
+        .cmd-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+        }
+
+        .cmd-card {
+            background: var(--white);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .cmd-card-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 14px;
+            gap: 8px;
+        }
+
+        .cmd-title {
+            font-family: 'Syne', sans-serif;
+            font-weight: 700;
+            font-size: 16px;
+            color: var(--dark);
+            line-height: 1.4;
+        }
+
+        .cmd-badge {
+            font-size: 11px;
+            font-weight: 600;
+            padding: 3px 10px;
+            border-radius: 99px;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+        .cmd-badge.principal  { background: rgba(45,125,70,.12);  color: var(--green);  }
+        .cmd-badge.fallback   { background: rgba(232,82,26,.10);  color: var(--orange); }
+        .cmd-badge.diag       { background: rgba(138,138,136,.12); color: var(--gray); }
+        .cmd-badge.emergencia { background: rgba(192,57,43,.12);  color: var(--red);    }
+
+        .cmd-block {
+            background: var(--code-bg);
+            border-radius: 8px;
+            padding: 14px 16px;
+            margin-bottom: 12px;
+            flex: 1;
+        }
+
+        .cmd-block code {
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 13px;
+            color: #A8FF78;
+            display: block;
+            line-height: 2.1;
+        }
+
+        .btn-copy {
+            align-self: flex-start;
+            background: none;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 6px 14px;
+            font-family: 'DM Sans', sans-serif;
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--dark);
+            cursor: pointer;
+            transition: background .15s, border-color .15s, color .15s;
+        }
+        .btn-copy:hover   { background: var(--orange); border-color: var(--orange); color: #fff; }
+        .btn-copy.copied  { background: var(--green);  border-color: var(--green);  color: #fff; }
+
+        /* ─── INCIDENTS ──────────────────────────────── */
+        .incident-card {
+            background: var(--white);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 12px;
+        }
+        .incident-card:last-child { margin-bottom: 0; }
+
+        .incident-top {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 10px;
+        }
+
+        .incident-name { font-weight: 600; font-size: 16px; line-height: 1.5; }
+
+        .badge-row { display: flex; gap: 8px; flex-shrink: 0; }
+
+        .ibadge {
+            font-size: 11px;
+            font-weight: 600;
+            padding: 3px 10px;
+            border-radius: 99px;
+        }
+        .ibadge-investigating { background: rgba(196,127,0,.12); color: var(--yellow); }
+        .ibadge-identified    { background: rgba(232,82,26,.12); color: var(--orange); }
+        .ibadge-monitoring    { background: rgba(45,125,70,.12); color: var(--green);  }
+        .ibadge-resolved      { background: rgba(138,138,136,.12); color: var(--gray); }
+        .ibadge-minor         { background: rgba(138,138,136,.12); color: var(--gray); }
+        .ibadge-major         { background: rgba(196,127,0,.12); color: var(--yellow); }
+        .ibadge-critical      { background: rgba(192,57,43,.12); color: var(--red);    }
+        .ibadge-none          { background: rgba(138,138,136,.12); color: var(--gray); }
+
+        .incident-body { font-size: 14px; color: #555; line-height: 1.7; margin-bottom: 10px; }
+        .incident-time { font-size: 12px; color: var(--gray); margin-bottom: 8px; }
+        .incident-link { font-size: 13px; color: var(--orange); text-decoration: none; }
+        .incident-link:hover { text-decoration: underline; }
+
+        .no-incidents {
+            background: var(--white);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 28px;
+            text-align: center;
+            font-weight: 500;
+            color: var(--green);
+            font-size: 14px;
+        }
+
+        .empty-state {
+            color: var(--gray);
+        }
+
+        /* skeleton */
+        .skel {
+            background: linear-gradient(90deg, #E0DED9 25%, #ECEAE5 50%, #E0DED9 75%);
+            background-size: 200% 100%;
+            animation: shimmer 1.4s infinite;
+            border-radius: 5px;
+        }
+        @keyframes shimmer {
+            0%   { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+
+        /* ─── FOOTER ─────────────────────────────────── */
+        footer {
+            background: var(--dark);
+            padding: 36px 40px;
+            margin-top: 8px;
+        }
+        .footer-inner {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 24px;
+        }
+        .footer-links { display: flex; gap: 28px; }
+        .footer-links a {
+            color: rgba(255,255,255,.45);
+            text-decoration: none;
+            font-size: 14px;
+            transition: color .2s;
+        }
+        .footer-links a:hover { color: var(--orange); }
+
+        .footer-copy { font-size: 13px; color: rgba(255,255,255,.25); }
+
+        /* ─── RESPONSIVE ─────────────────────────────── */
+        @media (max-width: 860px) {
+            .cmd-grid { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 720px) {
+            .navbar { padding: 0 20px; }
+            .hero   { padding: 28px 20px; flex-direction: column; align-items: flex-start; }
+            .hero-meta { text-align: left; }
+            .alert-banner { padding: 12px 20px; }
+            .main { padding: 32px 20px; }
+            .pop-grid { grid-template-columns: 1fr 1fr; }
+            .usa-grid { grid-template-columns: 1fr 1fr; }
+            .footer-inner { flex-direction: column; text-align: center; }
+            .footer-links { flex-wrap: wrap; justify-content: center; }
+        }
+        @media (max-width: 440px) {
+            .pop-grid { grid-template-columns: 1fr; }
+            .usa-grid { grid-template-columns: 1fr; }
+            .nav-subtitle { display: none; }
+            .nav-divider  { display: none; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- ═══ NAVBAR ══════════════════════════════════════════ -->
+<nav class="navbar">
+    <div class="navbar-left">
+        <div class="nav-subtitle">Painel de rede · Amplibotics</div>
+    </div>
+    <div class="navbar-right">
+        <div class="status-pill">
+            <div class="sdot" id="globalDot"></div>
+            <span id="globalStatus">Carregando…</span>
+        </div>
+        <button class="btn-refresh" id="btnRefresh" onclick="doRefresh()">↻ Atualizar</button>
+    </div>
+</nav>
+
+<!-- ═══ HERO ═════════════════════════════════════════════ -->
+<div class="hero">
+    <h1>Monitoramento de rede<br>em tempo real</h1>
+    <div class="hero-meta">
+        Última atualização
+        <strong id="lastUpdate">—</strong>
+    </div>
+</div>
+
+<!-- ═══ ALERT BANNER ════════════════════════════════════ -->
+<div class="alert-banner" id="alertBanner">
+    <span>⚠</span>
+    <span id="alertText"></span>
+</div>
+
+<!-- ═══ MAIN ═════════════════════════════════════════════ -->
+<main class="main">
+
+    <!-- Brasil PoPs -->
+    <div class="section">
+        <div class="sec-header">
+            <div class="sec-title">PoPs Brasil</div>
+            <div class="sec-sub">Todos os pontos de presença da Cloudflare no Brasil — os 5 primeiros definem a rota de teleoperação</div>
+        </div>
+        <div class="pop-grid" id="brasilGrid"></div>
+    </div>
+
+    <!-- EUA PoPs -->
+    <div class="section">
+        <div class="sec-header">
+            <div class="sec-title">PoPs EUA</div>
+            <div class="sec-sub">Destinos finais da sessão de teleoperação Amplibotics</div>
+        </div>
+        <div class="usa-grid" id="usaGrid"></div>
+    </div>
+
+    <!-- Recomendação -->
+    <div class="section">
+        <div class="sec-header">
+            <div class="sec-title">Recomendação de Rota</div>
+            <div class="sec-sub">Baseada no status atual dos PoPs</div>
+        </div>
+        <div class="rec-box" id="recBox">
+            <div class="rec-label">Recomendação</div>
+            <div class="rec-title" id="recTitle">Carregando dados…</div>
+            <div class="rec-desc"  id="recDesc"></div>
+            <div class="rec-cmd"   id="recCmd"></div>
+        </div>
+    </div>
+
+    <!-- WARP Commands -->
+    <div class="section">
+        <div class="sec-header">
+            <div class="sec-title">Comandos WARP</div>
+            <div class="sec-sub">Copie e cole no terminal para forçar o endpoint desejado</div>
+        </div>
+        <div class="cmd-grid">
+
+            <!-- GRU -->
+            <div class="cmd-card">
+                <div class="cmd-card-top">
+                    <div class="cmd-title">GRU · São Paulo</div>
+                    <span class="cmd-badge principal">Principal</span>
+                </div>
+                <div class="cmd-block">
+                    <code>warp-cli disconnect</code>
+                    <code>warp-cli tunnel endpoint reset</code>
+                    <code>warp-cli connect</code>
+                    <code>warp-cli tunnel stats</code>
+                </div>
+                <button class="btn-copy" onclick="copyText(this,'warp-cli disconnect\nwarp-cli tunnel endpoint reset\nwarp-cli connect\nwarp-cli tunnel stats')">Copiar</button>
+            </div>
+
+            <!-- SOD -->
+            <div class="cmd-card">
+                <div class="cmd-card-top">
+                    <div class="cmd-title">SOD · Sorocaba</div>
+                  
+                </div>
+                <div class="cmd-block">
+                    <code>warp-cli disconnect</code>
+                    <code>warp-cli tunnel endpoint set 162.159.195.1:2408</code>
+                    <code>warp-cli connect</code>
+                    <code>warp-cli tunnel stats</code>
+                </div>
+                <button class="btn-copy" onclick="copyText(this,'warp-cli disconnect\nwarp-cli tunnel endpoint set 162.159.195.1:2408\nwarp-cli connect\nwarp-cli tunnel stats')">Copiar</button>
+            </div>
+
+            <!-- SJK -->
+            <div class="cmd-card">
+                <div class="cmd-card-top">
+                    <div class="cmd-title">SJK · S.J. dos Campos</div>
+                  
+                </div>
+                <div class="cmd-block">
+                    <code>warp-cli disconnect</code>
+                    <code>warp-cli tunnel endpoint set 162.159.194.1:2408</code>
+                    <code>warp-cli connect</code>
+                    <code>warp-cli tunnel stats</code>
+                </div>
+                <button class="btn-copy" onclick="copyText(this,'warp-cli disconnect\nwarp-cli tunnel endpoint set 162.159.194.1:2408\nwarp-cli connect\nwarp-cli tunnel stats')">Copiar</button>
+            </div>
+
+            <!-- GIG -->
+            <div class="cmd-card">
+                <div class="cmd-card-top">
+                    <div class="cmd-title">GIG · Rio de Janeiro</div>
+                    
+                </div>
+                <div class="cmd-block">
+                    <code>warp-cli disconnect</code>
+                    <code>warp-cli tunnel endpoint reset</code>
+                    <code>warp-cli connect</code>
+                    <code>warp-cli tunnel stats</code>
+                </div>
+                <button class="btn-copy" onclick="copyText(this,'warp-cli disconnect\nwarp-cli tunnel endpoint reset\nwarp-cli connect\nwarp-cli tunnel stats')">Copiar</button>
+            </div>
+
+            <!-- Diagnóstico -->
+            <div class="cmd-card">
+                <div class="cmd-card-top">
+                    <div class="cmd-title">Verificar Status Atual</div>
+                    <span class="cmd-badge diag">Diagnóstico</span>
+                </div>
+                <div class="cmd-block">
+                    <code>warp-cli tunnel stats</code>
+                    <code>warp-cli status</code>
+                </div>
+                <button class="btn-copy" onclick="copyText(this,'warp-cli tunnel stats\nwarp-cli status')">Copiar</button>
+            </div>
+
+            <!-- Emergência -->
+            <div class="cmd-card">
+                <div class="cmd-card-top">
+                    <div class="cmd-title">Reconexão de Emergência</div>
+                    <span class="cmd-badge emergencia">Emergência</span>
+                </div>
+                <div class="cmd-block">
+                    <code>warp-cli disconnect</code>
+                    <code>warp-cli tunnel endpoint reset</code>
+                    <code>warp-cli connect</code>
+                    <code>warp-cli tunnel stats</code>
+                </div>
+                <button class="btn-copy" onclick="copyText(this,'warp-cli disconnect\nwarp-cli tunnel endpoint reset\nwarp-cli connect\nwarp-cli tunnel stats')">Copiar</button>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Incidentes -->
+    <div class="section">
+        <div class="sec-header">
+            <div class="sec-title">Incidentes Ativos · Cloudflare</div>
+            <div class="sec-sub">Incidentes não resolvidos reportados pela Cloudflare</div>
+        </div>
+        <div id="incidentsList">
+            <div class="no-incidents empty-state">⟳ Carregando incidentes…</div>
+        </div>
+    </div>
+
+</main>
+
+<!-- ═══ FOOTER ════════════════════════════════════════════ -->
+<footer>
+    <div class="footer-inner">
+        <div class="footer-links">
+            <a href="https://www.cloudflarestatus.com" target="_blank" rel="noopener">Cloudflare Status</a>
+            <a href="https://developers.cloudflare.com/cloudflare-one/connections/connect-devices/warp/" target="_blank" rel="noopener">WARP Docs</a>
+        </div>
+    </div>
+</footer>
+
+<script>
+'use strict';
+
+// ── Config ──────────────────────────────────────────────
+const BRASIL_POPS = [
+    // ── Rota Amplibotics (GRU e SOD sem monitoramento individual na API) ──
+    { code:'GRU', city:'São Paulo',             role:'SP',  terms:['São Paulo','Sao Paulo','GRU'] },
+    { code:'SOD', city:'Sorocaba',              role:'SP', terms:['Sorocaba','SOD'] },
+    { code:'SJK', city:'São José dos Campos',   role:'SP', terms:['São José dos Campos','Sao Jose dos Campos','SJK'] },
+    { code:'SJP', city:'São José do Rio Preto', role:'SP', terms:['São José do Rio Preto','Sao Jose do Rio Preto','SJP'] },
+    { code:'GIG', city:'Rio de Janeiro',        role:'RJ', terms:['Rio de Janeiro','GIG'] },
+    // ── Sudeste ──────────────────────────────────────────
+    { code:'VCP', city:'Campinas',              role:'SP', terms:['Campinas','VCP'] },
+    { code:'QWJ', city:'Americana',             role:'SP', terms:['Americana','QWJ'] },
+    { code:'RAO', city:'Ribeirão Preto',        role:'SP', terms:['Ribeirao Preto','Ribeirão Preto','RAO'] },
+    { code:'CNF', city:'Belo Horizonte',        role:'MG', terms:['Belo Horizonte','CNF'] },
+    // ── Sul ──────────────────────────────────────────────
+    { code:'CWB', city:'Curitiba',              role:'PR', terms:['Curitiba','CWB'] },
+    { code:'JOI', city:'Joinville',             role:'SC', terms:['Joinville','JOI'] },
+    { code:'BNU', city:'Blumenau',              role:'SC', terms:['Blumenau','BNU'] },
+    { code:'FLN', city:'Florianópolis',         role:'SC', terms:['Florianopolis','Florianópolis','FLN'] },
+    { code:'CFC', city:'Caçador',               role:'SC', terms:['Caçador','Cacador','CFC'] },
+    { code:'POA', city:'Porto Alegre',          role:'RS', terms:['Porto Alegre','POA'] },
+    // ── Centro-Oeste ─────────────────────────────────────
+    { code:'BSB', city:'Brasília',              role:'DF', terms:['Brasilia','Brasília','BSB'] },
+    { code:'GYN', city:'Goiânia',               role:'GO', terms:['Goiânia','Goiania','GYN'] },
+    // ── Norte ────────────────────────────────────────────
+    { code:'MAO', city:'Manaus',                role:'AM', terms:['Manaus','MAO'] },
+    { code:'BEL', city:'Belém',                 role:'PA', terms:['Belém','Belem','BEL'] },
+    // ── Nordeste ─────────────────────────────────────────
+    { code:'FOR', city:'Fortaleza',             role:'CE', terms:['Fortaleza','FOR'] },
+    { code:'JDO', city:'Juazeiro do Norte',     role:'CE', terms:['Juazeiro do Norte','JDO'] },
+    { code:'REC', city:'Recife',                role:'PE', terms:['Recife','REC'] },
+    { code:'SSA', city:'Salvador',              role:'BA', terms:['Salvador, Brazil','SSA'] },
+];
+
+const USA_POPS = [
+    { code:'LAX', city:'Los Angeles', role:'Rota',    terms:['Los Angeles','LAX'] },
+    { code:'LAS', city:'Las Vegas',   role:'Destino', terms:['Las Vegas','LAS'] },
+];
+
+const COMPONENTS_URL = 'https://www.cloudflarestatus.com/api/v2/components.json';
+const INCIDENTS_URL  = 'https://www.cloudflarestatus.com/api/v2/incidents/unresolved.json';
+
+// map: popCode → raw CF status string
+let popStatuses = {};
+let refreshTimer = null;
+
+// ── Helpers ──────────────────────────────────────────────
+function esc(s) {
+    return String(s)
+        .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+        .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// Fetch with timeout (AbortController for broad compatibility)
+async function fetchTimed(url, ms = 9000) {
+    const ctrl = new AbortController();
+    const tid = setTimeout(() => ctrl.abort(), ms);
+    try {
+        const res = await fetch(url, { signal: ctrl.signal });
+        clearTimeout(tid);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return await res.json();
+    } finally {
+        clearTimeout(tid);
+    }
+}
+
+async function fetchWithFallback(url) {
+    const enc = encodeURIComponent(url);
+    const attempts = [
+        url,
+        `https://api.allorigins.win/raw?url=${enc}`,
+        `https://corsproxy.io/?${enc}`,
+    ];
+    for (const a of attempts) {
+        try { return await fetchTimed(a); } catch (_) { /* next */ }
+    }
+    throw new Error('All proxies failed');
+}
+
+// Classify raw CF status → simple class
+function cls(status) {
+    if (!status || status === 'unknown') return 'unknown';
+    if (status === 'operational')        return 'ok';
+    if (status === 'major_outage')       return 'bad';
+    return 'warn'; // partial_outage | degraded_performance | under_maintenance
+}
+
+function statusLabel(status) {
+    return {
+        operational:          'Operacional',
+        partial_outage:       'Parcialmente re-roteado',
+        degraded_performance: 'Parcialmente re-roteado',
+        major_outage:         'Falha Grave',
+        under_maintenance:    'Em manutenção',
+    }[status] ?? 'Desconhecido';
+}
+
+function findStatus(components, terms) {
+    for (const t of terms) {
+        const c = components.find(x => x.name.toLowerCase().includes(t.toLowerCase()));
+        if (c) return c.status;
+    }
+    return 'unknown';
+}
+
+// ── Render helpers ───────────────────────────────────────
+function skeletonCard() {
+    return `<div class="pop-card">
+        <div class="pop-card-top">
+            <div class="skel" style="width:48px;height:28px;"></div>
+            <div class="skel" style="width:10px;height:10px;border-radius:50%;"></div>
+        </div>
+        <div class="skel" style="width:75%;height:14px;margin-bottom:6px;"></div>
+        <div class="skel" style="width:50%;height:12px;margin-bottom:14px;"></div>
+        <div class="skel" style="width:96px;height:22px;border-radius:99px;"></div>
+    </div>`;
+}
+
+function popCard(pop, status) {
+    const c = cls(status);
+    const label = (status && status !== 'unknown') ? statusLabel(status) : 'Não monitorado';
+    const badgeCls = c === 'ok' ? 'ok' : c === 'warn' ? 'warn' : c === 'bad' ? 'bad' : 'unknown';
+    return `<div class="pop-card">
+        <div class="pop-card-top">
+            <div class="pop-code">${pop.code}</div>
+            <div class="pop-dot ${c}"></div>
+        </div>
+        <div class="pop-city">${pop.city}</div>
+        <div class="pop-role">${pop.role}</div>
+        <span class="pop-badge ${badgeCls}">${label}</span>
+    </div>`;
+}
+
+// ── UI Updates ───────────────────────────────────────────
+function updateGlobalDot() {
+    const dot    = document.getElementById('globalDot');
+    const lbl    = document.getElementById('globalStatus');
+    const vals   = Object.values(popStatuses).map(cls);
+    if (!vals.length) { dot.className='sdot'; lbl.textContent='Sem dados'; return; }
+    if (vals.includes('bad'))  { dot.className='sdot bad';  lbl.textContent='Falha grave detectada'; return; }
+    if (vals.includes('warn')) { dot.className='sdot warn'; lbl.textContent='Degradação detectada'; return; }
+    if (vals.every(v=>v==='ok')) { dot.className='sdot ok'; lbl.textContent='Todos operacionais'; return; }
+    dot.className='sdot'; lbl.textContent='Status parcial';
+}
+
+function updateAlertBanner() {
+    const banner = document.getElementById('alertBanner');
+    const text   = document.getElementById('alertText');
+    const degraded = Object.entries(popStatuses)
+        .filter(([,s]) => { const c=cls(s); return c==='warn'||c==='bad'; })
+        .map(([code]) => code);
+    if (degraded.length) {
+        text.textContent = `PoP(s) com degradação detectada: ${degraded.join(', ')}. Verifique a recomendação de rota abaixo.`;
+        banner.classList.add('visible');
+    } else {
+        banner.classList.remove('visible');
+    }
+}
+
+function updateRecommendation() {
+    const box   = document.getElementById('recBox');
+    const title = document.getElementById('recTitle');
+    const desc  = document.getElementById('recDesc');
+    const cmd   = document.getElementById('recCmd');
+
+    const gruC = cls(popStatuses['GRU']);
+    const sodC = cls(popStatuses['SOD']);
+    const sjkC = cls(popStatuses['SJK']);
+    const hasData = Object.keys(popStatuses).length > 0;
+
+    if (!hasData) {
+        box.className='rec-box';
+        title.textContent='Aguardando dados…';
+        desc.textContent='';
+        cmd.style.display='none';
+        return;
+    }
+
+    if (gruC === 'unknown') {
+        // GRU (São Paulo) não tem monitoramento individual na Cloudflare status page
+        box.className='rec-box';
+        title.textContent='GRU não monitorado — manter rota automática';
+        desc.textContent='São Paulo (GRU) não possui monitoramento individual na status page da Cloudflare. Use rota automática como padrão e acompanhe a latência manualmente.';
+        cmd.textContent='warp-cli disconnect && warp-cli tunnel endpoint reset && warp-cli connect';
+        cmd.style.display='block';
+    } else if (gruC === 'ok') {
+        box.className='rec-box ok';
+        title.textContent='✓ Usar rota automática — GRU São Paulo';
+        desc.textContent='GRU operacional. Reconecte com reset automático de endpoint para garantir o melhor caminho disponível.';
+        cmd.textContent='warp-cli disconnect && warp-cli tunnel endpoint reset && warp-cli connect';
+        cmd.style.display='block';
+    } else if (sodC !== 'warn' && sodC !== 'bad') {
+        // GRU degradado, SOD ok ou não monitorado
+        box.className='rec-box warn';
+        title.textContent='⚠ Forçar SOD Sorocaba';
+        desc.textContent='GRU São Paulo com degradação confirmada. Force o endpoint para Sorocaba para manter a sessão de teleoperação estável.';
+        cmd.textContent='warp-cli disconnect && warp-cli tunnel endpoint set 162.159.195.1:2408 && warp-cli connect';
+        cmd.style.display='block';
+    } else if (sjkC === 'ok') {
+        box.className='rec-box warn';
+        title.textContent='⚠ Forçar SJK São José dos Campos';
+        desc.textContent='GRU e SOD com degradação confirmada. Force o endpoint para São José dos Campos.';
+        cmd.textContent='warp-cli disconnect && warp-cli tunnel endpoint set 162.159.194.1:2408 && warp-cli connect';
+        cmd.style.display='block';
+    } else {
+        box.className='rec-box bad';
+        title.textContent='✗ Múltiplos PoPs degradados — Contate a Amplibotics';
+        desc.textContent='Vários pontos de presença estão com problemas simultâneos. Envie um print desta tela para o suporte da Amplibotics imediatamente.';
+        cmd.style.display='none';
+    }
+}
+
+function renderIncidents(incidents) {
+    const el = document.getElementById('incidentsList');
+    if (!incidents || !incidents.length) {
+        el.innerHTML='<div class="no-incidents">✓ Nenhum incidente ativo no momento.</div>';
+        return;
+    }
+
+    const statusLabel = { investigating:'Investigando', identified:'Identificado', monitoring:'Monitorando', resolved:'Resolvido' };
+    const impactLabel = { none:'Sem impacto', minor:'Menor', major:'Maior', critical:'Crítico' };
+
+    el.innerHTML = incidents.map(inc => {
+        const latest = inc.incident_updates?.[0];
+        const updBody = latest?.body  ? `<div class="incident-body">${esc(latest.body)}</div>` : '';
+        const updTime = latest?.created_at
+            ? `<div class="incident-time">${new Date(latest.created_at).toLocaleString('pt-BR')}</div>`
+            : '';
+        const link = inc.shortlink
+            ? `<a class="incident-link" href="${esc(inc.shortlink)}" target="_blank" rel="noopener">Ver detalhes →</a>`
+            : '';
+        return `<div class="incident-card">
+            <div class="incident-top">
+                <div class="incident-name">${esc(inc.name)}</div>
+                <div class="badge-row">
+                    <span class="ibadge ibadge-${esc(inc.status)}">${statusLabel[inc.status]||inc.status}</span>
+                    <span class="ibadge ibadge-${esc(inc.impact)}">${impactLabel[inc.impact]||inc.impact}</span>
+                </div>
+            </div>
+            ${updBody}${updTime}${link}
+        </div>`;
+    }).join('');
+}
+
+// ── Copy to clipboard ────────────────────────────────────
+async function copyText(btn, text) {
+    try {
+        await navigator.clipboard.writeText(text);
+        btn.textContent='✓ Copiado!';
+        btn.classList.add('copied');
+        setTimeout(()=>{ btn.textContent='Copiar'; btn.classList.remove('copied'); }, 2000);
+    } catch {
+        btn.textContent='Erro!';
+        setTimeout(()=>{ btn.textContent='Copiar'; }, 2000);
+    }
+}
+
+// ── Main fetch cycle ─────────────────────────────────────
+async function fetchData() {
+    const btn = document.getElementById('btnRefresh');
+    btn.disabled=true;
+    btn.textContent='⟳ Atualizando…';
+
+    // Components
+    try {
+        const data = await fetchWithFallback(COMPONENTS_URL);
+        const comps = data.components || [];
+
+        const brasilGrid = document.getElementById('brasilGrid');
+        brasilGrid.innerHTML='';
+        for (const pop of BRASIL_POPS) {
+            const s = findStatus(comps, pop.terms);
+            popStatuses[pop.code] = s;
+            brasilGrid.innerHTML += popCard(pop, s);
+        }
+
+        const usaGrid = document.getElementById('usaGrid');
+        usaGrid.innerHTML='';
+        for (const pop of USA_POPS) {
+            const s = findStatus(comps, pop.terms);
+            popStatuses[pop.code] = s;
+            usaGrid.innerHTML += popCard(pop, s);
+        }
+    } catch(e) {
+        console.error('Components fetch failed:', e);
+    }
+
+    // Incidents
+    try {
+        const data = await fetchWithFallback(INCIDENTS_URL);
+        renderIncidents(data.incidents || []);
+    } catch(e) {
+        console.error('Incidents fetch failed:', e);
+        document.getElementById('incidentsList').innerHTML=
+            '<div class="no-incidents empty-state">⚠ Não foi possível carregar os incidentes.</div>';
+    }
+
+    updateGlobalDot();
+    updateAlertBanner();
+    updateRecommendation();
+    document.getElementById('lastUpdate').textContent = new Date().toLocaleString('pt-BR');
+
+    btn.disabled=false;
+    btn.textContent='↻ Atualizar';
+}
+
+function doRefresh() {
+    fetchData();
+    // reset auto-refresh countdown
+    if (refreshTimer) clearInterval(refreshTimer);
+    refreshTimer = setInterval(fetchData, 60000);
+}
+
+// ── Init ─────────────────────────────────────────────────
+document.getElementById('year').textContent = new Date().getFullYear();
+
+// Skeletons while loading
+const skelBrasil = document.getElementById('brasilGrid');
+const skelUSA    = document.getElementById('usaGrid');
+skelBrasil.innerHTML = BRASIL_POPS.map(skeletonCard).join('');
+skelUSA.innerHTML    = USA_POPS.map(skeletonCard).join('');
+
+fetchData();
+refreshTimer = setInterval(fetchData, 60000);
+</script>
+</body>
+</html>
