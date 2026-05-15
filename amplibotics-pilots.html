@@ -212,46 +212,80 @@
         .pop-badge.bad  { background: rgba(192,57,43,.1);  color: var(--red);    }
         .pop-badge.unknown { background: rgba(138,138,136,.1); color: var(--gray); }
 
-        /* ─── RECOMMENDATION ─────────────────────────── */
-        .rec-box {
-            background: var(--white);
-            border: 1px solid var(--border);
-            border-left: 4px solid var(--gray);
-            border-radius: 10px;
-            padding: 26px 28px;
+        /* ─── DIAG CONNECTION ────────────────────────── */
+        .cmd-note {
+            font-size: 13px;
+            color: #666;
+            margin-bottom: 14px;
+            line-height: 1.75;
         }
-        .rec-box.ok   { border-left-color: var(--green);  }
-        .rec-box.warn { border-left-color: var(--yellow); }
-        .rec-box.bad  { border-left-color: var(--red);    }
-
-        .rec-label {
+        .cmd-note strong { color: var(--dark); }
+        .ip-row {
+            display: flex;
+            gap: 10px;
+            margin-top: 5px;
+        }
+        .ip-addr {
+            font-family: 'IBM Plex Mono', monospace;
             font-size: 12px;
+            color: var(--blue);
+            min-width: 128px;
+        }
+        .ip-pop {
+            font-size: 12px;
+            color: #555;
+        }
+        .btn-copy-row {
+            display: flex;
+            gap: 8px;
+        }
+        .btn-copy-row .btn-copy {
+            flex: 1;
+            font-size: 12px;
+        }
+        .cmd-os-label {
+            font-size: 11px;
             font-weight: 600;
             text-transform: uppercase;
-            letter-spacing: 1.5px;
+            letter-spacing: 1px;
             color: var(--gray);
-            margin-bottom: 10px;
+            margin-bottom: 4px;
+            margin-top: 10px;
         }
-        .rec-title {
-            font-family: 'Syne', sans-serif;
-            font-weight: 700;
-            font-size: 19px;
-            color: var(--dark);
-            margin-bottom: 8px;
-            line-height: 1.35;
+        .trace-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+            margin-top: 8px;
         }
-        .rec-desc { font-size: 15px; color: #555; margin-bottom: 18px; line-height: 1.7; }
-
-        .rec-cmd {
-            display: none;
-            background: var(--code-bg);
-            color: #A8FF78;
-            font-family: 'Courier New', Courier, monospace;
-            font-size: 13px;
-            padding: 12px 16px;
-            border-radius: 7px;
-            word-break: break-all;
-            line-height: 1.6;
+        .trace-table td {
+            padding: 5px 8px;
+            vertical-align: top;
+            border-bottom: 1px solid rgba(0,0,0,0.05);
+            line-height: 1.5;
+            color: #555;
+        }
+        .trace-table tr:last-child td { border-bottom: none; }
+        .trace-table td:first-child {
+            font-family: 'IBM Plex Mono', monospace;
+            font-size: 11px;
+            color: var(--blue);
+            white-space: nowrap;
+            padding-right: 12px;
+        }
+        .trace-table tr.indent td:first-child { padding-left: 18px; }
+        .cmd-inline {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+        .cmd-inline .cmd-block {
+            margin-bottom: 0;
+            flex: 1;
+        }
+        .cmd-inline .btn-copy {
+            align-self: center;
         }
 
         /* ─── WARP COMMANDS ──────────────────────────── */
@@ -259,6 +293,7 @@
             display: grid;
             grid-template-columns: 1fr 1fr;
             gap: 14px;
+            align-items: start;
         }
 
         .cmd-card {
@@ -304,7 +339,6 @@
             border-radius: 8px;
             padding: 14px 16px;
             margin-bottom: 12px;
-            flex: 1;
         }
 
         .cmd-block code {
@@ -312,7 +346,17 @@
             font-size: 13px;
             color: #A8FF78;
             display: block;
-            line-height: 2.1;
+            line-height: 1.5;
+            margin-top: 10px;
+        }
+        .cmd-block code:first-child { margin-top: 0; }
+        .cmd-explain {
+            display: block;
+            font-size: 11px;
+            color: #a0a09e;
+            margin-top: 2px;
+            padding-left: 2px;
+            line-height: 1.4;
         }
 
         .btn-copy {
@@ -453,7 +497,7 @@
 <!-- ═══ NAVBAR ══════════════════════════════════════════ -->
 <nav class="navbar">
     <div class="navbar-left">
-        <div class="nav-subtitle">Painel de rede · Amplibotics</div>
+        <div class="nav-subtitle">Painel de rede · Cloudflare Warp</div>
     </div>
     <div class="navbar-right">
         <div class="status-pill">
@@ -486,7 +530,7 @@
     <div class="section">
         <div class="sec-header">
             <div class="sec-title">PoPs Brasil</div>
-            <div class="sec-sub">Todos os pontos de presença da Cloudflare no Brasil — os 5 primeiros definem a rota de teleoperação</div>
+            <div class="sec-sub">Todos os pontos de presença da Cloudflare no Brasil</div>
         </div>
         <div class="pop-grid" id="brasilGrid"></div>
     </div>
@@ -500,17 +544,83 @@
         <div class="usa-grid" id="usaGrid"></div>
     </div>
 
-    <!-- Recomendação -->
+    <!-- Diagnóstico de Conexão -->
     <div class="section">
         <div class="sec-header">
-            <div class="sec-title">Recomendação de Rota</div>
-            <div class="sec-sub">Baseada no status atual dos PoPs</div>
+            <div class="sec-title">Diagnóstico de Conexão</div>
+            <div class="sec-sub">Identifique em qual servidor WARP você está conectado e por qual PoP o tráfego sai</div>
         </div>
-        <div class="rec-box" id="recBox">
-            <div class="rec-label">Recomendação</div>
-            <div class="rec-title" id="recTitle">Carregando dados…</div>
-            <div class="rec-desc"  id="recDesc"></div>
-            <div class="rec-cmd"   id="recCmd"></div>
+        <div class="cmd-grid">
+
+            <!-- Servidor de entrada -->
+            <div class="cmd-card">
+                <div class="cmd-card-top">
+                    <div class="cmd-title">Servidor de Entrada (WARP)</div>
+                    <span class="cmd-badge diag">Onde estou?</span>
+                </div>
+                <div class="cmd-inline">
+                    <div class="cmd-block">
+                        <code>warp-cli tunnel stats</code>
+                    </div>
+                    <button class="btn-copy" onclick="copyText(this,'warp-cli tunnel stats')">Copiar</button>
+                </div>
+                <div class="cmd-note">
+                    Significado de cada campo no output:
+                    <table class="trace-table">
+                        <tr><td>Tunnel Protocol</td><td>protocolo do túnel WARP (MASQUE = HTTPS via UDP, mais moderno e estável)</td></tr>
+                        <tr><td>Endpoints</td><td>IP do servidor WARP — use para identificar o PoP:</td></tr>
+                        <tr class="indent"><td>162.159.195.x</td><td>→ SOD · Sorocaba</td></tr>
+                        <tr class="indent"><td>162.159.194.x</td><td>→ SJK · S.J. dos Campos</td></tr>
+                        <tr class="indent"><td>outros IPs</td><td>→ rota automática (GRU, GIG ou PoP mais próximo)</td></tr>
+                        <tr><td>Time since last handshake</td><td>segundos desde o último handshake WireGuard — acima de 3600s pode indicar instabilidade</td></tr>
+                        <tr><td>Sent / Received</td><td>volume de dados enviados e recebidos pelo túnel desde a última conexão</td></tr>
+                        <tr><td>Estimated latency</td><td>latência estimada até o servidor WARP — abaixo de 50ms é ideal para teleoperação</td></tr>
+                        <tr><td>Estimated loss</td><td>perda de pacotes — qualquer valor acima de 0% merece atenção</td></tr>
+                        <tr><td>TLS Version</td><td>versão do TLS usado na conexão (TLSv1.3 = mais recente)</td></tr>
+                        <tr><td>Post-Quantum</td><td>criptografia pós-quântica ativa — proteção contra computadores quânticos</td></tr>
+                        <tr><td>Elliptic curve</td><td>algoritmo híbrido de troca de chaves (P256Kyber768 = clássico + pós-quântico)</td></tr>
+                        <tr><td>Cipher suite</td><td>conjunto de algoritmos de criptografia da sessão TLS</td></tr>
+                        <tr><td>Colo</td><td>PoP Cloudflare que está processando sua conexão — código IATA do aeroporto mais próximo</td></tr>
+                    </table>
+                </div>
+            </div>
+
+            <!-- PoP de saída -->
+            <div class="cmd-card">
+                <div class="cmd-card-top">
+                    <div class="cmd-title">PoP Ativo (Cloudflare)</div>
+                    <span class="cmd-badge diag">Por onde passa?</span>
+                </div>
+                <div class="cmd-os-label">Terminal do Windows</div>
+                <div class="cmd-inline">
+                    <div class="cmd-block">
+                        <code>curl https://cloudflare.com/cdn-cgi/trace</code>
+                    </div>
+                    <button class="btn-copy" onclick="copyText(this,'curl https://cloudflare.com/cdn-cgi/trace')">Copiar</button>
+                </div>
+                <div class="cmd-note">
+                    Significado de cada campo no output:
+                    <table class="trace-table">
+                        <tr><td>fl</td><td>identificador interno de build do servidor Cloudflare</td></tr>
+                        <tr><td>h</td><td>hostname da requisição</td></tr>
+                        <tr><td>ip</td><td>IP visto pela Cloudflare — com WARP ativo, é o IP do túnel, não o seu real</td></tr>
+                        <tr><td>ts</td><td>timestamp Unix do momento da requisição</td></tr>
+                        <tr><td>visit_scheme</td><td>protocolo usado na requisição (http ou https)</td></tr>
+                        <tr><td>uag</td><td>User-Agent do cliente (ex: curl, navegador)</td></tr>
+                        <tr><td>colo</td><td>PoP Cloudflare que processou sua conexão — código IATA do aeroporto mais próximo (ex: GIG, GRU, SOD)</td></tr>
+                        <tr><td>sliver</td><td>roteamento interno do Cloudflare (none = padrão)</td></tr>
+                        <tr><td>http</td><td>versão do protocolo HTTP usada na conexão</td></tr>
+                        <tr><td>loc</td><td>país detectado pela Cloudflare com base no IP (deve ser BR)</td></tr>
+                        <tr><td>tls</td><td>versão do TLS usada para criptografar a conexão</td></tr>
+                        <tr><td>sni</td><td>Server Name Indication — plaintext = sem ECH/eSNI ativo</td></tr>
+                        <tr><td>warp</td><td><strong>plus</strong> = WARP Plus ativo · <strong>on</strong> = WARP ativo · <strong>off</strong> = WARP desligado</td></tr>
+                        <tr><td>gateway</td><td>Cloudflare Gateway ativo — filtragem de DNS e tráfego HTTP</td></tr>
+                        <tr><td>rbi</td><td>Remote Browser Isolation ativo — navegação isolada em nuvem</td></tr>
+                        <tr><td>kex</td><td>algoritmo de troca de chaves do TLS (X25519 = padrão moderno e seguro)</td></tr>
+                    </table>
+                </div>
+            </div>
+
         </div>
     </div>
 
@@ -518,81 +628,23 @@
     <div class="section">
         <div class="sec-header">
             <div class="sec-title">Comandos WARP</div>
-            <div class="sec-sub">Copie e cole no terminal para forçar o endpoint desejado</div>
+            <div class="sec-sub">Comandos essenciais para verificar e restaurar a conexão WARP</div>
         </div>
         <div class="cmd-grid">
-
-            <!-- GRU -->
-            <div class="cmd-card">
-                <div class="cmd-card-top">
-                    <div class="cmd-title">GRU · São Paulo</div>
-                    <span class="cmd-badge principal">Principal</span>
-                </div>
-                <div class="cmd-block">
-                    <code>warp-cli disconnect</code>
-                    <code>warp-cli tunnel endpoint reset</code>
-                    <code>warp-cli connect</code>
-                    <code>warp-cli tunnel stats</code>
-                </div>
-                <button class="btn-copy" onclick="copyText(this,'warp-cli disconnect\nwarp-cli tunnel endpoint reset\nwarp-cli connect\nwarp-cli tunnel stats')">Copiar</button>
-            </div>
-
-            <!-- SOD -->
-            <div class="cmd-card">
-                <div class="cmd-card-top">
-                    <div class="cmd-title">SOD · Sorocaba</div>
-                  
-                </div>
-                <div class="cmd-block">
-                    <code>warp-cli disconnect</code>
-                    <code>warp-cli tunnel endpoint set 162.159.195.1:2408</code>
-                    <code>warp-cli connect</code>
-                    <code>warp-cli tunnel stats</code>
-                </div>
-                <button class="btn-copy" onclick="copyText(this,'warp-cli disconnect\nwarp-cli tunnel endpoint set 162.159.195.1:2408\nwarp-cli connect\nwarp-cli tunnel stats')">Copiar</button>
-            </div>
-
-            <!-- SJK -->
-            <div class="cmd-card">
-                <div class="cmd-card-top">
-                    <div class="cmd-title">SJK · S.J. dos Campos</div>
-                  
-                </div>
-                <div class="cmd-block">
-                    <code>warp-cli disconnect</code>
-                    <code>warp-cli tunnel endpoint set 162.159.194.1:2408</code>
-                    <code>warp-cli connect</code>
-                    <code>warp-cli tunnel stats</code>
-                </div>
-                <button class="btn-copy" onclick="copyText(this,'warp-cli disconnect\nwarp-cli tunnel endpoint set 162.159.194.1:2408\nwarp-cli connect\nwarp-cli tunnel stats')">Copiar</button>
-            </div>
-
-            <!-- GIG -->
-            <div class="cmd-card">
-                <div class="cmd-card-top">
-                    <div class="cmd-title">GIG · Rio de Janeiro</div>
-                    
-                </div>
-                <div class="cmd-block">
-                    <code>warp-cli disconnect</code>
-                    <code>warp-cli tunnel endpoint reset</code>
-                    <code>warp-cli connect</code>
-                    <code>warp-cli tunnel stats</code>
-                </div>
-                <button class="btn-copy" onclick="copyText(this,'warp-cli disconnect\nwarp-cli tunnel endpoint reset\nwarp-cli connect\nwarp-cli tunnel stats')">Copiar</button>
-            </div>
 
             <!-- Diagnóstico -->
             <div class="cmd-card">
                 <div class="cmd-card-top">
-                    <div class="cmd-title">Verificar Status Atual</div>
+                    <div class="cmd-title">Verificar Conexão</div>
                     <span class="cmd-badge diag">Diagnóstico</span>
                 </div>
                 <div class="cmd-block">
-                    <code>warp-cli tunnel stats</code>
                     <code>warp-cli status</code>
+                    <span class="cmd-explain">mostra se o WARP está conectado ou desconectado</span>
+                    <code>warp-cli tunnel stats</code>
+                    <span class="cmd-explain">exibe o endpoint ativo, bytes transmitidos e latência do túnel</span>
                 </div>
-                <button class="btn-copy" onclick="copyText(this,'warp-cli tunnel stats\nwarp-cli status')">Copiar</button>
+                <button class="btn-copy" onclick="copyText(this,'warp-cli status\nwarp-cli tunnel stats')">Copiar</button>
             </div>
 
             <!-- Emergência -->
@@ -603,9 +655,13 @@
                 </div>
                 <div class="cmd-block">
                     <code>warp-cli disconnect</code>
+                    <span class="cmd-explain">desconecta do túnel WARP</span>
                     <code>warp-cli tunnel endpoint reset</code>
+                    <span class="cmd-explain">remove endpoint fixo e volta à seleção automática</span>
                     <code>warp-cli connect</code>
+                    <span class="cmd-explain">reconecta com o melhor endpoint disponível</span>
                     <code>warp-cli tunnel stats</code>
+                    <span class="cmd-explain">confirma o novo endpoint após reconexão</span>
                 </div>
                 <button class="btn-copy" onclick="copyText(this,'warp-cli disconnect\nwarp-cli tunnel endpoint reset\nwarp-cli connect\nwarp-cli tunnel stats')">Copiar</button>
             </div>
@@ -791,65 +847,13 @@ function updateAlertBanner() {
         .filter(([,s]) => { const c=cls(s); return c==='warn'||c==='bad'; })
         .map(([code]) => code);
     if (degraded.length) {
-        text.textContent = `PoP(s) com degradação detectada: ${degraded.join(', ')}. Verifique a recomendação de rota abaixo.`;
+        text.textContent = `PoP(s) com degradação detectada: ${degraded.join(', ')}.`;
         banner.classList.add('visible');
     } else {
         banner.classList.remove('visible');
     }
 }
 
-function updateRecommendation() {
-    const box   = document.getElementById('recBox');
-    const title = document.getElementById('recTitle');
-    const desc  = document.getElementById('recDesc');
-    const cmd   = document.getElementById('recCmd');
-
-    const gruC = cls(popStatuses['GRU']);
-    const sodC = cls(popStatuses['SOD']);
-    const sjkC = cls(popStatuses['SJK']);
-    const hasData = Object.keys(popStatuses).length > 0;
-
-    if (!hasData) {
-        box.className='rec-box';
-        title.textContent='Aguardando dados…';
-        desc.textContent='';
-        cmd.style.display='none';
-        return;
-    }
-
-    if (gruC === 'unknown') {
-        // GRU (São Paulo) não tem monitoramento individual na Cloudflare status page
-        box.className='rec-box';
-        title.textContent='GRU não monitorado — manter rota automática';
-        desc.textContent='São Paulo (GRU) não possui monitoramento individual na status page da Cloudflare. Use rota automática como padrão e acompanhe a latência manualmente.';
-        cmd.textContent='warp-cli disconnect && warp-cli tunnel endpoint reset && warp-cli connect';
-        cmd.style.display='block';
-    } else if (gruC === 'ok') {
-        box.className='rec-box ok';
-        title.textContent='✓ Usar rota automática — GRU São Paulo';
-        desc.textContent='GRU operacional. Reconecte com reset automático de endpoint para garantir o melhor caminho disponível.';
-        cmd.textContent='warp-cli disconnect && warp-cli tunnel endpoint reset && warp-cli connect';
-        cmd.style.display='block';
-    } else if (sodC !== 'warn' && sodC !== 'bad') {
-        // GRU degradado, SOD ok ou não monitorado
-        box.className='rec-box warn';
-        title.textContent='⚠ Forçar SOD Sorocaba';
-        desc.textContent='GRU São Paulo com degradação confirmada. Force o endpoint para Sorocaba para manter a sessão de teleoperação estável.';
-        cmd.textContent='warp-cli disconnect && warp-cli tunnel endpoint set 162.159.195.1:2408 && warp-cli connect';
-        cmd.style.display='block';
-    } else if (sjkC === 'ok') {
-        box.className='rec-box warn';
-        title.textContent='⚠ Forçar SJK São José dos Campos';
-        desc.textContent='GRU e SOD com degradação confirmada. Force o endpoint para São José dos Campos.';
-        cmd.textContent='warp-cli disconnect && warp-cli tunnel endpoint set 162.159.194.1:2408 && warp-cli connect';
-        cmd.style.display='block';
-    } else {
-        box.className='rec-box bad';
-        title.textContent='✗ Múltiplos PoPs degradados — Contate a Amplibotics';
-        desc.textContent='Vários pontos de presença estão com problemas simultâneos. Envie um print desta tela para o suporte da Amplibotics imediatamente.';
-        cmd.style.display='none';
-    }
-}
 
 function renderIncidents(incidents) {
     const el = document.getElementById('incidentsList');
@@ -938,7 +942,6 @@ async function fetchData() {
 
     updateGlobalDot();
     updateAlertBanner();
-    updateRecommendation();
     document.getElementById('lastUpdate').textContent = new Date().toLocaleString('pt-BR');
 
     btn.disabled=false;
